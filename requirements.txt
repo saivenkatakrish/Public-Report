@@ -1,0 +1,4 @@
+faster-whisper==1.2.1
+firebase-admin>=7.1,<8
+Pillow>=11.3,<13
+piper-tts==1.4.2

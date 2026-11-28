@@ -1,0 +1,6 @@
+.public-report-data/
+models/
+.venv/
+*.apk
+__pycache__/
+*.pyc

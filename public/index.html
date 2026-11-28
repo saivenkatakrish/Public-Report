@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta name="description" content="Report a pothole by voice in your own language.">
+  <title>Public Report · Report a pothole by voice</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell header-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><span id="brand-name">Public Report</span></div>
+      <div class="header-actions">
+        <a class="quiet" id="staff-label" href="/staff.html">Staff queue</a>
+        <button class="quiet" id="open-reports" type="button"><span id="saved-label">Saved reports</span><span id="report-count" class="count"></span></button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1 id="main-title">Report a pothole</h1>
+      <p id="main-summary">Speak in your own language. We’ll ask where the pothole is and guide you through taking a photo.</p>
+    </div>
+    <ol class="report-steps" aria-label="Report progress">
+      <li data-step="describe" aria-current="step">Describe</li>
+      <li data-step="location">Location</li>
+      <li data-step="camera">Photo</li>
+    </ol>
+    <div class="layout">
+      <section class="panel interaction" id="report-flow" aria-labelledby="stage-title">
+        <div class="voice-stage">
+          <button class="big-mic" id="mic" type="button" aria-label="Start speaking">
+            <span class="mic-icon" aria-hidden="true"></span>
+          </button>
+          <h2 id="stage-title">Tap the microphone to speak</h2>
+          <p id="instruction">Describe the pothole you saw.</p>
+          <button class="quiet" id="repeat" type="button" hidden>Hear instruction again</button>
+          <audio id="reply-audio" aria-label="Play the voice reply" controls hidden></audio>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <p class="transcript" id="heard-transcript" hidden></p>
+        <form id="text-form" class="text-entry" hidden>
+          <label class="sr-only" for="text-input" id="text-label">Type your response</label>
+          <textarea id="text-input" rows="2" maxlength="400" autocomplete="off" placeholder="Type your response" required></textarea>
+          <button type="submit" id="text-send">Continue</button>
+        </form>
+        <section class="camera-stage" id="camera" aria-labelledby="camera-title" hidden>
+          <h2 id="camera-title">Take a photo</h2>
+          <video id="camera-video" autoplay muted playsinline hidden></video>
+          <div class="camera-actions">
+            <button id="shutter" type="button" class="primary" disabled>Take photo</button>
+            <label class="file-button" for="photo-file" id="photo-label">Choose a photo</label>
+            <input id="photo-file" class="sr-only" type="file" accept="image/*">
+            <button class="quiet" id="sample-photo" type="button" hidden>Use demo image</button>
+            <button class="primary" id="retry-save" type="button" hidden>Retry save</button>
+          </div>
+        </section>
+        <section id="completion" class="completion" aria-labelledby="complete-title" hidden>
+          <span class="check" aria-hidden="true">✓</span>
+          <div><h2 id="complete-title">Report saved</h2><p id="saved-id"></p></div>
+          <button type="button" class="primary" id="new-report">Start a new report</button>
+        </section>
+        <div id="entry-options" class="entry-options">
+          <button class="primary" type="button" id="approve-location" hidden>Use this address</button>
+          <button class="quiet" type="button" id="edit-description" hidden>Edit description</button>
+          <button class="quiet" type="button" id="edit-location" hidden>Edit address</button>
+          <button class="quiet" type="button" id="discard-draft" hidden>Start a new report</button>
+          <button class="quiet" type="button" id="toggle-text" aria-expanded="false">Type instead</button>
+          <button class="quiet" type="button" id="sample">Try a sample</button>
+        </div>
+      </section>
+      <aside class="panel preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Your report</h2>
+        <dl>
+          <div><dt id="category-label">Complaint type</dt><dd id="category-value">—</dd></div>
+          <div><dt id="description-label">Description</dt><dd id="description-value">—</dd></div>
+          <div><dt id="location-label">Spoken location</dt><dd id="location-value">—</dd></div>
+          <div><dt id="gps-label">Phone location</dt><dd id="gps-value">—</dd></div>
+          <div><dt id="photo-preview-label">Photo</dt><dd id="photo-value">—</dd></div>
+        </dl>
+        <div class="preview-actions">
+          <button class="quiet" type="button" id="retry-gps" hidden>Try device location again</button>
+        </div>
+        <p class="privacy" id="privacy">Reports go to the prototype’s local staff queue.</p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="reports-dialog" aria-labelledby="reports-title">
+    <div class="dialog-heading">
+      <h2 id="reports-title">Saved reports</h2>
+      <form method="dialog"><button type="submit" id="close-reports" aria-label="Close saved reports">×</button></form>
+    </div>
+    <label for="filter" id="filter-label">Complaint type</label>
+    <select id="filter"></select>
+    <div id="reports-list" class="reports-list"></div>
+  </dialog>
+</body>
+</html>

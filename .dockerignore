@@ -1,0 +1,12 @@
+.git
+.venv
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/**/build/
+android/local.properties
+.public-report-data/
+models/
+__pycache__
+*.pyc
+*.apk
