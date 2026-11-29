@@ -28,8 +28,8 @@ android {
         applicationId = "in.publicreport.app"
         minSdk = 23
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
         buildConfigField("String", "DEFAULT_SERVER", "\"$testServer\"")
         buildConfigField("String", "HOSTED_SERVER", "\"$hostedServer\"")
     }

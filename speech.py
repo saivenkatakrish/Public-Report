@@ -119,7 +119,9 @@ def synthesize_neural(language, message):
 def prepare_prompts(source):
     copy = json.loads(Path(source).read_text(encoding="utf-8"))
     for language, words in copy["words"].items():
-        for message in (words["location"], copy["addressReview"][language]["prompt"], words["photo"]):
+        for message in (
+            words["location"], copy["addressReview"][language]["prompt"], words["photo"], words["saved"],
+        ):
             target = _prompt_file(language, message)
             if not target.is_file():
                 target.parent.mkdir(parents=True, exist_ok=True)

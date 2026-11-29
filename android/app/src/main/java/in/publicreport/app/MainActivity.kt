@@ -160,6 +160,12 @@ class MainActivity : ComponentActivity() {
         }
         setContentView(buildScreen())
         render()
+        if (BuildConfig.HOSTED_SERVER.isNotBlank()) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                // Start the hosted server while the user begins the report.
+                runCatching { service.unavailableServices(readTimeoutMs = 75_000) }
+            }
+        }
     }
 
     override fun onStop() {

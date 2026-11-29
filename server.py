@@ -8,11 +8,12 @@ import sqlite3
 import subprocess
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import perf_counter
 from urllib.parse import urlsplit
 from photo_check import PhotoCheckUnavailable, check_photo, configured as photo_configured
 from reports import MAX_PHOTO_BYTES, MAX_REPORT_BYTES, ReportStore, read_report, report_id
 from speech import neural_configured, synthesize_neural, synthesize_windows
-from speech_models import configured, LANGUAGES, transcribe
+from speech_models import configured, LANGUAGES, preload_transcription_models, transcribe
 
 
 PUBLIC = Path(__file__).resolve().parent / "public"
@@ -233,6 +234,10 @@ class RoadReportHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     address = os.environ.get("ROADREPORT_HOST", "127.0.0.1")
+    if os.environ.get("K_SERVICE") and configured():
+        start = perf_counter()
+        preload_transcription_models()
+        print(f"Speech models loaded in {perf_counter() - start:.1f} seconds", flush=True)
     server = ThreadingHTTPServer((address, port), RoadReportHandler)
     print(f"Public Report is ready at http://{address}:{port}", flush=True)
     server.serve_forever()

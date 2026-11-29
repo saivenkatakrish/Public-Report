@@ -34,15 +34,23 @@ internal class ReportService {
         return receipt.optString("id") == report.getString("id")
     }
 
-    fun unavailableServices(): List<String> {
-        val health = JSONObject(call("/api/status?client=android", null, null, null).decodeToString())
+    fun unavailableServices(readTimeoutMs: Int = 5_000): List<String> {
+        val status = call("/api/status?client=android", null, null, null, readTimeoutMs = readTimeoutMs)
+        val health = JSONObject(status.decodeToString())
         return listOf("transcription", "speech", "photo").filterNot(health::optBoolean)
     }
 
     private fun sendJson(path: String, data: JSONObject): ByteArray =
         call(path, "application/json; charset=utf-8", data.toString().toByteArray(StandardCharsets.UTF_8), null)
 
-    private fun call(path: String, contentType: String?, body: ByteArray?, language: String?, confirmation: Boolean = false): ByteArray {
+    private fun call(
+        path: String,
+        contentType: String?,
+        body: ByteArray?,
+        language: String?,
+        confirmation: Boolean = false,
+        readTimeoutMs: Int = if (body == null) 5_000 else 75_000,
+    ): ByteArray {
         val endpoint = validateAddress(address) ?: throw IOException("Set the server address first")
         val uri = URI.create(endpoint + path)
         val url = uri.toURL()
@@ -51,7 +59,7 @@ internal class ReportService {
         else url.openConnection()) as HttpURLConnection
         try {
             connection.connectTimeout = 5_000
-            connection.readTimeout = if (body == null) 5_000 else 75_000
+            connection.readTimeout = readTimeoutMs
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("User-Agent", "PublicReport-Android/${BuildConfig.VERSION_NAME}")
             if (body != null) {

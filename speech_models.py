@@ -73,23 +73,42 @@ def rank_languages(audio):
     return sorted(scores.items(), key=lambda candidate: candidate[1], reverse=True)
 
 
-def voxlingua_scores(audio):
+def _load_language_identifier():
     global _identifier, _labels
-    import numpy as np
-    import onnxruntime as ort
-
     if _identifier is None:
+        import onnxruntime as ort
+
         path = Path(LANGUAGE_PATH)
         options = ort.SessionOptions()
         options.intra_op_num_threads = min(3, os.cpu_count() or 1)
+        labels = json.loads((path / "lang_map.json").read_text(encoding="utf-8"))
         _identifier = ort.InferenceSession(
             str(path / "voxlingua107.onnx"),
             sess_options=options,
             providers=["CPUExecutionProvider"],
         )
-        _labels = json.loads((path / "lang_map.json").read_text(encoding="utf-8"))
-    logits = _identifier.run(["logits"], {"audio": audio[None, :]})[0][0]
-    return [(_labels[str(index)]["iso"], float(np.exp(score))) for index, score in enumerate(logits)]
+        _labels = labels
+    return _identifier, _labels
+
+
+def preload_transcription_models():
+    """Load the configured recognizers and language identifier before serving audio."""
+    if not configured():
+        return
+    with _lock:
+        recognizer(MODEL_PATH)
+        if LANGUAGE_PATH:
+            _load_language_identifier()
+        if TELUGU_PATH:
+            recognizer(TELUGU_PATH)
+
+
+def voxlingua_scores(audio):
+    import numpy as np
+
+    identifier, labels = _load_language_identifier()
+    logits = identifier.run(["logits"], {"audio": audio[None, :]})[0][0]
+    return [(labels[str(index)]["iso"], float(np.exp(score))) for index, score in enumerate(logits)]
 
 
 def _prepare_audio(audio):
