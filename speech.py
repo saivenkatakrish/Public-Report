@@ -1,5 +1,3 @@
-"""Synthesize local voice prompts for Public Report."""
-
 import ctypes
 import hashlib
 import io
@@ -119,8 +117,17 @@ def synthesize_neural(language, message):
 def prepare_prompts(source):
     copy = json.loads(Path(source).read_text(encoding="utf-8"))
     for language, words in copy["words"].items():
+        photo_messages = copy["potholePrompts"][language]
         for message in (
-            words["location"], copy["addressReview"][language]["prompt"], words["photo"], words["saved"],
+            words["location"],
+            copy["addressReview"][language]["prompt"],
+            words["photo"],
+            words["saved"],
+            words["precise"],
+            words["retry"],
+            words["retake"],
+            photo_messages["mismatch"],
+            photo_messages["uncertain"],
         ):
             target = _prompt_file(language, message)
             if not target.is_file():

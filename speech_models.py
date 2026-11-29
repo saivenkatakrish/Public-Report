@@ -1,10 +1,9 @@
-"""Identify the language of a short recording and return its transcript."""
-
 import io
 import json
 import os
 import re
 import unicodedata
+from contextvars import ContextVar
 from pathlib import Path
 from threading import Lock
 
@@ -36,6 +35,7 @@ POTHOLE_TERMS = {
 }
 _lock = Lock()
 _recognizers = {}
+_encoder_cache = ContextVar("whisper_encoder_cache", default=None)
 _identifier = None
 _labels = None
 _marathi_words = re.compile(r"(?:^|\s)(?:आहे[तस]?|जवळ|रस्त्यावर|मध्ये|खड्डा|यांनी|सांगितले)(?:[\s.!?।]|$)")
@@ -47,10 +47,21 @@ def configured():
 
 
 def recognizer(path):
-    from faster_whisper import WhisperModel
-
     if path not in _recognizers:
-        _recognizers[path] = WhisperModel(
+        from faster_whisper import WhisperModel
+
+        class WhisperModelWithCache(WhisperModel):
+            def encode(self, features):
+                cache = _encoder_cache.get()
+                if cache is None:
+                    return super().encode(features)
+                key = (self, features.shape, features.dtype.str, features.tobytes())
+                if key not in cache:
+                    # Alternate languages can use identical features for the same recording.
+                    cache[key] = super().encode(features)
+                return cache[key]
+
+        _recognizers[path] = WhisperModelWithCache(
             path,
             device="cpu",
             compute_type="int8",
@@ -226,7 +237,11 @@ def transcribe(recording, language=None, confirmation=False):
         return {"text": "", "language": language, "confidence": 0, "reason": "quiet"}
     with _lock:
         if language is None:
-            return _auto_transcribe(audio)
+            token = _encoder_cache.set({})
+            try:
+                return _auto_transcribe(audio)
+            finally:
+                _encoder_cache.reset(token)
         text, sounded = _decode(audio, language, confirmation=True) if confirmation else _decode(audio, language)
         if not sounded:
             return {"text": "", "language": language, "confidence": 0, "reason": "unclear_speech"}

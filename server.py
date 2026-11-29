@@ -1,5 +1,4 @@
-"""Serve the Public Report preview, report API, and local speech models."""
-
+import gzip
 import ipaddress
 import json
 import os
@@ -45,6 +44,14 @@ class RoadReportHandler(SimpleHTTPRequestHandler):
     def send_payload(self, status, content_type, payload):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
+        if content_type == "audio/wav":
+            self.send_header("Vary", "Accept-Encoding")
+            encodings = self.headers.get("Accept-Encoding", "").lower().split(",")
+            if any(encoding.strip() == "gzip" for encoding in encodings):
+                compressed = gzip.compress(payload, compresslevel=1, mtime=0)
+                if len(compressed) < len(payload):
+                    payload = compressed
+                    self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
