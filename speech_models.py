@@ -71,9 +71,7 @@ def recognizer(path):
     return _recognizers[path]
 
 
-def rank_languages(audio):
-    model_scores = voxlingua_scores(audio) if LANGUAGE_PATH else []
-    scores = {language: confidence for language, confidence in model_scores if language in LANGUAGES}
+def rank_languages(audio, scores):
     # A clear language-ID result avoids a second model pass before transcription.
     if max(scores.values(), default=0) >= .90:
         return sorted(scores.items(), key=lambda candidate: candidate[1], reverse=True)
@@ -202,17 +200,28 @@ def _restore_indic_script(text, language):
 
 
 def _auto_transcribe(audio):
-    ranked = rank_languages(audio)
+    model_scores = voxlingua_scores(audio) if LANGUAGE_PATH else []
+    scores = {language: confidence for language, confidence in model_scores if language in LANGUAGES}
+    guess = max(scores, key=scores.get, default=None)
+    decoded = {}
+    # Hindi and Marathi share a script. Use the full ranking for those guesses.
+    if guess not in {None, "hi", "mr"} and .80 <= scores[guess] < .90:
+        text, sounded = decoded[guess] = _decode(audio, guess)
+        if sounded and _pothole_phrase(text, guess):
+            return {"text": text, "language": guess, "confidence": scores[guess]}
+
+    ranked = rank_languages(audio, scores)
     if not ranked:
         return {"text": "", "language": None, "confidence": 0, "reason": "uncertain_language"}
     first, confidence = ranked[0]
-    decoded = {}
     candidates = [language for language, score in ranked[:3] if score >= .045]
     if TELUGU_PATH and confidence < MIN_LANGUAGE_CONFIDENCE and "te" not in candidates:
         candidates = ["te", *candidates[:2]] if confidence < .24 else candidates[:2] + ["te"]
     scores = dict(ranked)
     for language in candidates:
-        text, sounded = _decode(audio, language)
+        if language not in decoded:
+            decoded[language] = _decode(audio, language)
+        text, sounded = decoded[language]
         if scores[language] >= .8:
             text = _restore_indic_script(text, language)
         if language == "hi" and sounded and scores.get("mr", 0) >= .08 and _marathi_words.search(text):

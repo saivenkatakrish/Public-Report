@@ -241,10 +241,16 @@ class RoadReportHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     address = os.environ.get("ROADREPORT_HOST", "127.0.0.1")
-    if os.environ.get("K_SERVICE") and configured():
+    if configured():
         start = perf_counter()
-        preload_transcription_models()
-        print(f"Speech models loaded in {perf_counter() - start:.1f} seconds", flush=True)
+        try:
+            preload_transcription_models()
+        except Exception as error:
+            if os.environ.get("K_SERVICE"):
+                raise
+            print(f"Speech preload failed ({type(error).__name__})", flush=True)
+        else:
+            print(f"Speech models loaded in {perf_counter() - start:.1f} seconds", flush=True)
     server = ThreadingHTTPServer((address, port), RoadReportHandler)
     print(f"Public Report is ready at http://{address}:{port}", flush=True)
     server.serve_forever()
