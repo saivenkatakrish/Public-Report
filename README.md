@@ -9,7 +9,7 @@ Public Report is a native Android app for reporting potholes by voice. A person 
 [Download the Public Report Android APK](./Public-Report-Android.apk) (Android 6.0 or later). On GitHub, open the file link and choose **Download raw file**.
 
 1. Open the downloaded APK on your Android phone and tap **Install**.
-2. Open Public Report, go to **Settings**, and save the hosted backend address: `https://public-report-446419863216.us-central1.run.app`.
+2. Open Public Report. The APK connects to the hosted backend automatically.
 3. Tap the microphone to start a voice report.
 
 ### Build from source
